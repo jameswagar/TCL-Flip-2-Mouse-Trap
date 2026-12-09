@@ -23,6 +23,24 @@ mkdir -p "$OUT"
   "$ROOT/tests/ec/MissingDependency.java" \
   "$ROOT/tests/ed/a1.java" \
   "$ROOT/tests/fc/u0.java" \
+  "$ROOT/tests/mc/s0.java" \
+  "$ROOT/tests/md/s0.java" \
+  "$ROOT/src/com/dumbphone/mousetrap/TargetSetCache.java" \
+  "$ROOT/tests/com/dumbphone/mousetrap/TargetSetCacheTest.java" \
   "$ROOT/tests/com/dumbphone/mousetrap/HookTargetResolverTest.java"
 rm "$OUT/bc/MissingDependency.class" "$OUT/ec/MissingDependency.class"
 "$JAVA_HOME/bin/java" -cp "$OUT:$ANDROID_JAR" com.dumbphone.mousetrap.HookTargetResolverTest
+"$JAVA_HOME/bin/java" -cp "$OUT:$ANDROID_JAR" com.dumbphone.mousetrap.TargetSetCacheTest
+
+# Android settings doubles are compiled separately and are never packaged.
+STORE_OUT="$ROOT/build/store-test-classes"
+rm -rf "$STORE_OUT"
+mkdir -p "$STORE_OUT"
+"$JAVA_HOME/bin/javac" -source 8 -target 8 -d "$STORE_OUT" \
+  "$ROOT/tests/host/android/content/ContentResolver.java" \
+  "$ROOT/tests/host/android/content/Context.java" \
+  "$ROOT/tests/host/android/provider/Settings.java" \
+  "$ROOT/src/com/dumbphone/mousetrap/TargetSetCache.java" \
+  "$ROOT/src/com/dumbphone/mousetrap/TargetStore.java" \
+  "$ROOT/tests/com/dumbphone/mousetrap/TargetStoreHostTest.java"
+"$JAVA_HOME/bin/java" -cp "$STORE_OUT" com.dumbphone.mousetrap.TargetStoreHostTest

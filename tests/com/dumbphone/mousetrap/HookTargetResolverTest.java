@@ -139,6 +139,20 @@ public final class HookTargetResolverTest {
         assertNull(HookTargetResolver.selectUniqueCandidate(ambiguous707),
                 "multiple helpers across namespaces must fail closed");
 
+        List<Class<?>> launcher774 = HookTargetResolver.collectDexCandidateClasses(
+                Collections.enumeration(Arrays.asList("bc.b1", "mc.s0", "md.s0")),
+                HookTargetResolverTest.class.getClassLoader());
+        Method target774 = HookTargetResolver.selectUniqueCandidate(launcher774);
+        assertNotNull(target774, "launcher 774 helper must be discovered");
+        assertEquals("mc.s0.i", describe(target774), "774 predicate resolved");
+        assertNull(HookTargetResolver.selectUniqueCandidate(
+                HookTargetResolver.collectDexCandidateClasses(
+                        Collections.enumeration(Arrays.asList("fc.u0", "mc.s0")),
+                        HookTargetResolverTest.class.getClassLoader())),
+                "multiple matches across fc and mc must fail closed");
+        assertThrowsDiscovery(Collections.enumeration(Arrays.asList("mc.s0", "mc.missing")),
+                "incomplete mc namespace scan must fail closed");
+
         System.out.println("HookTargetResolverTest: PASS");
     }
 

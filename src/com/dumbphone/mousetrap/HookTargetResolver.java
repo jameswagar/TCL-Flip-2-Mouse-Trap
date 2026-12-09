@@ -14,7 +14,7 @@ import java.util.Set;
 final class HookTargetResolver {
     private static boolean isHelperPackage(String className) {
         return className.startsWith("bc.") || className.startsWith("ec.")
-                || className.startsWith("fc.");
+                || className.startsWith("fc.") || className.startsWith("mc.");
     }
 
     static final class DiscoveryException extends RuntimeException {

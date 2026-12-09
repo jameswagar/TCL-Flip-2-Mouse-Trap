@@ -1,6 +1,5 @@
 package com.dumbphone.mousetrap;
 
-import android.content.ContentResolver;
 import android.content.Context;
 import android.provider.Settings;
 import java.util.Arrays;
@@ -15,22 +14,19 @@ public final class TargetStore {
                     "com.beeper.android",
                     "org.telegram.messenger",
                     "com.limebike")));
+    private static final TargetSetCache CACHE = new TargetSetCache(DEFAULTS);
 
     private TargetStore() {}
 
     public static Set<String> read(Context context) {
         String raw = Settings.Secure.getString(context.getContentResolver(), SETTINGS_KEY);
-        if (raw == null) return new LinkedHashSet<>(DEFAULTS);
-        LinkedHashSet<String> result = new LinkedHashSet<>();
-        for (String line : raw.split("\n")) {
-            String pkg = line.trim();
-            if (!pkg.isEmpty()) result.add(pkg);
-        }
-        return result;
+        return new LinkedHashSet<>(CACHE.resolve(raw));
     }
 
     public static boolean contains(Context context, String packageName) {
-        return packageName != null && read(context).contains(packageName);
+        if (packageName == null) return false;
+        String raw = Settings.Secure.getString(context.getContentResolver(), SETTINGS_KEY);
+        return CACHE.resolve(raw).contains(packageName);
     }
 
     public static void write(Context context, Set<String> packages) {
