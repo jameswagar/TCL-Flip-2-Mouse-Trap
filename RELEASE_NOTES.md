@@ -1,17 +1,16 @@
-# Mouse Trap v1.0.8
+# Mouse Trap v1.0.9
 
-Compatibility update for newer Dumb Launcher releases.
+Compatibility update for Dumb Launcher `v7.10.0-beta.2` (`versionCode 806`).
 
 ## Changes
 
-- Discovers the mouse-target predicate in the `mc.*` namespace as well as `bc.*`, `ec.*`, and `fc.*`, while requiring exactly one matching method across them.
+- Discovers the mouse-target predicate in the `nc.*` namespace in addition to `bc.*`, `ec.*`, `fc.*` and `mc.*`, while still requiring exactly one matching method across them.
 - Preserves older launcher compatibility and fails closed when discovery is missing, ambiguous, or incomplete.
-- Reuses parsed target selections when the stored value has not changed, while continuing to check the setting for updates on each decision.
 
 ## Verification
 
-- Host resolver tests cover prior and new namespaces, cross-namespace ambiguity, and incomplete discovery. Target-store tests cover default, empty, changed, rejected-write, and concurrent lookup cases.
-- The exact installed Dumb Launcher v7.1.0-beta.22 APK was examined to identify the new predicate; source-level inspection alone does not prove device behavior.
+- Host resolver tests cover the new namespace, cross-namespace ambiguity, and the existing launcher shapes.
+- The exact installed launcher APK was examined to identify the new predicate; source-level inspection alone does not prove device behavior.
 
 ## Updating
 

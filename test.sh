@@ -25,6 +25,7 @@ mkdir -p "$OUT"
   "$ROOT/tests/fc/u0.java" \
   "$ROOT/tests/mc/s0.java" \
   "$ROOT/tests/md/s0.java" \
+  "$ROOT/tests/nc/t0.java" \
   "$ROOT/src/com/dumbphone/mousetrap/TargetSetCache.java" \
   "$ROOT/tests/com/dumbphone/mousetrap/TargetSetCacheTest.java" \
   "$ROOT/tests/com/dumbphone/mousetrap/HookTargetResolverTest.java"

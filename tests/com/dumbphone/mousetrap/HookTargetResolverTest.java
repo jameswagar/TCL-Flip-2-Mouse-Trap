@@ -153,6 +153,18 @@ public final class HookTargetResolverTest {
         assertThrowsDiscovery(Collections.enumeration(Arrays.asList("mc.s0", "mc.missing")),
                 "incomplete mc namespace scan must fail closed");
 
+        List<Class<?>> launcher806 = HookTargetResolver.collectDexCandidateClasses(
+                Collections.enumeration(Arrays.asList("bc.b1", "nc.t0")),
+                HookTargetResolverTest.class.getClassLoader());
+        Method target806 = HookTargetResolver.selectUniqueCandidate(launcher806);
+        assertNotNull(target806, "launcher 806 helper must be discovered");
+        assertEquals("nc.t0.i", describe(target806), "806 predicate resolved");
+        assertNull(HookTargetResolver.selectUniqueCandidate(
+                HookTargetResolver.collectDexCandidateClasses(
+                        Collections.enumeration(Arrays.asList("mc.s0", "nc.t0")),
+                        HookTargetResolverTest.class.getClassLoader())),
+                "multiple matches across mc and nc must fail closed");
+
         System.out.println("HookTargetResolverTest: PASS");
     }
 
