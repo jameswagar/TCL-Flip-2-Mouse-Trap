@@ -26,8 +26,13 @@ public final class Hook implements IXposedHookLoadPackage {
                 how = "legacy";
             } else {
                 String sourceApk = lpparam.appInfo == null ? null : lpparam.appInfo.sourceDir;
-                target = findCollaboratorTarget(lpparam.classLoader, sourceApk);
-                how = "collaborator";
+                long started = System.nanoTime();
+                String[] route = new String[1];
+                java.io.File cacheFile = lpparam.appInfo == null || lpparam.appInfo.dataDir == null ? null
+                        : new java.io.File(lpparam.appInfo.dataDir, "code_cache/mousetrap-target.txt");
+                target = findCollaboratorTarget(lpparam.classLoader, sourceApk, cacheFile, route);
+                how = "collaborator/" + route[0] + " "
+                        + (System.nanoTime() - started) / 1000000 + "ms";
             }
             if (target == null) {
                 XposedBridge.log(TAG + "safe failure: no boolean(String) on " + SERVICE
@@ -94,10 +99,20 @@ public final class Hook implements IXposedHookLoadPackage {
     }
 
     /**
-     * Resolve the static launcher predicate structurally from the launcher's bounded
-     * obfuscated namespaces. Exactly one candidate is required across them.
+     * Resolve the static launcher predicate. First by the string constants it must reference
+     * (independent of obfuscated names); if that finds nothing, structurally from the launcher's
+     * bounded obfuscated namespaces. Exactly one candidate is required in either route.
      */
-    private static Method findCollaboratorTarget(ClassLoader cl, String sourceApk) {
+    private static Method findCollaboratorTarget(ClassLoader cl, String sourceApk,
+            java.io.File cacheFile, String[] route) {
+        try {
+            Method byLiterals = HookTargetResolver.resolveByLiterals(cl, sourceApk, cacheFile, route);
+            if (byLiterals != null) return byLiterals;
+        } catch (java.io.IOException | RuntimeException failure) {
+            if (failure instanceof HookTargetResolver.DiscoveryException) throw (RuntimeException) failure;
+            XposedBridge.log(TAG + "literal scan unavailable, using namespace scan: " + failure);
+        }
+        route[0] = "namespaces";
         return HookTargetResolver.selectUniqueCandidate(
                 HookTargetResolver.collectCandidateClasses(cl, sourceApk));
     }

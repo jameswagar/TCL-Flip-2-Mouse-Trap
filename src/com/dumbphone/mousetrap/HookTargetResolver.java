@@ -15,7 +15,7 @@ final class HookTargetResolver {
     private static boolean isHelperPackage(String className) {
         return className.startsWith("bc.") || className.startsWith("ec.")
                 || className.startsWith("fc.") || className.startsWith("mc.")
-                || className.startsWith("nc.");
+                || className.startsWith("nc.") || className.startsWith("oc.");
     }
 
     static final class DiscoveryException extends RuntimeException {
@@ -25,6 +25,57 @@ final class HookTargetResolver {
     }
 
     private HookTargetResolver() {}
+
+    /**
+     * String constants the predicate needs in order to work. The obfuscator can rename the class
+     * and method but not these, so they identify the target across launcher releases.
+     */
+    static final String[] TARGET_LITERALS = {
+            "com.topjohnwu.magisk", "com.android.chrome", "org.chromium.chrome"};
+
+    /**
+     * Resolves the predicate from DEX metadata: exactly one static boolean(Context, String)
+     * method that references every literal. Returns null when nothing matches (caller falls
+     * back to the namespace scan); throws DiscoveryException when the result is ambiguous or
+     * cannot be verified. IO or DEX-format problems propagate so the caller can fall back.
+     */
+    static Method resolveByLiterals(ClassLoader classLoader, String sourceApk,
+            java.io.File cacheFile, String[] route) throws java.io.IOException {
+        if (sourceApk == null || sourceApk.trim().isEmpty()) return null;
+        String key = TargetCache.keyFor(new java.io.File(sourceApk));
+        DexTargetScanner.Match cached = TargetCache.read(cacheFile, key);
+        if (cached != null) {
+            try {
+                Method method = verifyMatch(cached, classLoader);
+                route[0] = "cached";
+                return method;
+            } catch (DiscoveryException stale) {
+                // Fall through: rescan rather than trust an entry that no longer verifies.
+            }
+        }
+        List<DexTargetScanner.Match> matches = DexTargetScanner.scanApk(sourceApk, TARGET_LITERALS);
+        if (matches.isEmpty()) return null;
+        if (matches.size() > 1) {
+            throw new DiscoveryException("literal scan matched " + matches.size() + " methods", null);
+        }
+        Method method = verifyMatch(matches.get(0), classLoader);
+        TargetCache.write(cacheFile, key, matches.get(0));
+        route[0] = "literals";
+        return method;
+    }
+
+    static Method verifyMatch(DexTargetScanner.Match match, ClassLoader classLoader) {
+        try {
+            Class<?> clazz = Class.forName(match.className, false, classLoader);
+            Method method = clazz.getDeclaredMethod(match.methodName, Context.class, String.class);
+            if (!isStaticBooleanContextString(method)) {
+                throw new DiscoveryException("literal match has the wrong signature", null);
+            }
+            return method;
+        } catch (ReflectiveOperationException failure) {
+            throw new DiscoveryException("literal match could not be loaded", failure);
+        }
+    }
 
     static Method selectUniqueCandidate(Iterable<Class<?>> classes) {
         Set<Method> matches = new LinkedHashSet<>();

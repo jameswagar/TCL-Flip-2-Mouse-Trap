@@ -26,12 +26,18 @@ mkdir -p "$OUT"
   "$ROOT/tests/mc/s0.java" \
   "$ROOT/tests/md/s0.java" \
   "$ROOT/tests/nc/t0.java" \
+  "$ROOT/tests/oc/r0.java" \
+  "$ROOT/src/com/dumbphone/mousetrap/DexTargetScanner.java" \
+  "$ROOT/src/com/dumbphone/mousetrap/TargetCache.java" \
   "$ROOT/src/com/dumbphone/mousetrap/TargetSetCache.java" \
   "$ROOT/tests/com/dumbphone/mousetrap/TargetSetCacheTest.java" \
-  "$ROOT/tests/com/dumbphone/mousetrap/HookTargetResolverTest.java"
+  "$ROOT/tests/com/dumbphone/mousetrap/HookTargetResolverTest.java" \
+  "$ROOT/tests/com/dumbphone/mousetrap/DexTargetScannerTest.java" \
+  "$ROOT/tests/com/dumbphone/mousetrap/TargetCacheTest.java"
 rm "$OUT/bc/MissingDependency.class" "$OUT/ec/MissingDependency.class"
 "$JAVA_HOME/bin/java" -cp "$OUT:$ANDROID_JAR" com.dumbphone.mousetrap.HookTargetResolverTest
 "$JAVA_HOME/bin/java" -cp "$OUT:$ANDROID_JAR" com.dumbphone.mousetrap.TargetSetCacheTest
+"$JAVA_HOME/bin/java" -cp "$OUT:$ANDROID_JAR" com.dumbphone.mousetrap.TargetCacheTest
 
 # Android settings doubles are compiled separately and are never packaged.
 STORE_OUT="$ROOT/build/store-test-classes"
@@ -45,3 +51,14 @@ mkdir -p "$STORE_OUT"
   "$ROOT/src/com/dumbphone/mousetrap/TargetStore.java" \
   "$ROOT/tests/com/dumbphone/mousetrap/TargetStoreHostTest.java"
 "$JAVA_HOME/bin/java" -cp "$STORE_OUT" com.dumbphone.mousetrap.TargetStoreHostTest
+
+# DEX scanner: compile fixture classes, convert to a real DEX with d8, and scan it.
+BT="${HOME}/Library/Android/sdk/build-tools/35.0.0"
+DEX_OUT="$ROOT/build/dex-fixture"
+rm -rf "$DEX_OUT"
+mkdir -p "$DEX_OUT/classes" "$DEX_OUT/dex"
+"$JAVA_HOME/bin/javac" -source 8 -target 8 -bootclasspath "$ANDROID_JAR" \
+  -d "$DEX_OUT/classes" "$ROOT"/tests/dexfixture/fx/*.java
+"$BT/d8" --min-api 23 --lib "$ANDROID_JAR" --output "$DEX_OUT/dex" "$DEX_OUT"/classes/fx/*.class
+"$JAVA_HOME/bin/java" -cp "$OUT:$ANDROID_JAR:$DEX_OUT/classes" \
+  com.dumbphone.mousetrap.DexTargetScannerTest "$DEX_OUT/dex/classes.dex"

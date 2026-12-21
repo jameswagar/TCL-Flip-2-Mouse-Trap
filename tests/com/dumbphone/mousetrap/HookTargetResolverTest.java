@@ -165,6 +165,18 @@ public final class HookTargetResolverTest {
                         HookTargetResolverTest.class.getClassLoader())),
                 "multiple matches across mc and nc must fail closed");
 
+        List<Class<?>> launcher845 = HookTargetResolver.collectDexCandidateClasses(
+                Collections.enumeration(Arrays.asList("bc.b1", "oc.r0")),
+                HookTargetResolverTest.class.getClassLoader());
+        Method target845 = HookTargetResolver.selectUniqueCandidate(launcher845);
+        assertNotNull(target845, "launcher 845 helper must be discovered");
+        assertEquals("oc.r0.i", describe(target845), "845 predicate resolved");
+        assertNull(HookTargetResolver.selectUniqueCandidate(
+                HookTargetResolver.collectDexCandidateClasses(
+                        Collections.enumeration(Arrays.asList("nc.t0", "oc.r0")),
+                        HookTargetResolverTest.class.getClassLoader())),
+                "multiple matches across nc and oc must fail closed");
+
         System.out.println("HookTargetResolverTest: PASS");
     }
 
